@@ -1,0 +1,67 @@
+/* style.css — a cold pass at dusk: slate, snow, lantern amber. */
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 14px 20px;
+  background: #0d1420; color: #d7e3f2;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+header h1 {
+  margin: 0; font-size: 30px; letter-spacing: 4px; color: #f2c879;
+}
+.tag { margin: 4px 0 12px; font-size: 15px; color: #9fb4cc; max-width: 1180px; }
+main { display: flex; gap: 18px; align-items: flex-start; }
+.mapwrap { position: relative; }
+#map {
+  margin: 0; padding: 12px 14px;
+  background: #101c2e; border: 2px solid #35507a; border-radius: 8px;
+  font-family: 'DejaVu Sans Mono', Consolas, monospace;
+  font-size: 21px; line-height: 1.14; letter-spacing: 2.5px;
+}
+#map .rock { color: #3d4f66; }
+#map .path { color: #7d9cbd; }
+#map .pine { color: #3f9e63; }
+#map .ice { color: #a8dcf0; }
+#map .scree { color: #c98f4e; }
+#map .water { color: #3a7bd5; }
+#map .drift { color: #ffffff; }
+#map .door { color: #f2c879; font-weight: bold; }
+#map .home { color: #7ee2a0; font-weight: bold; }
+#map .crack { color: #ff7a59; font-weight: bold; }
+#map .you { color: #ffd94d; font-weight: bold; }
+#map .foe { color: #ff6b6b; font-weight: bold; }
+#map .foe.windup { color: #ffffff; background: #a12626; }
+#map .gear { color: #7ee2a0; font-weight: bold; }
+#map .goal { color: #ffe98a; font-weight: bold; background: #5a4710; }
+#map .dark { color: #101c2e; }
+.legend { font-size: 13px; color: #9fb4cc; max-width: 760px; }
+#panel {
+  flex: 1; min-width: 330px; max-width: 430px;
+  background: #132136; border: 2px solid #35507a; border-radius: 8px;
+  padding: 14px 16px; font-size: 15.5px; line-height: 1.45;
+}
+#panel .seed { font-size: 17px; color: #f2c879; }
+#panel .quest { margin: 8px 0; }
+#panel .clue { color: #a8dcf0; font-style: italic; }
+#panel .storm {
+  margin: 8px 0; padding: 8px 10px; border-radius: 6px;
+  background: #4a1f1f; color: #ffb3a3; font-weight: bold;
+}
+#panel .hearts { color: #ff6b6b; letter-spacing: 1px; }
+#panel .gear { margin: 8px 0; }
+#panel .encounter {
+  margin: 10px 0; padding: 10px 12px; border-radius: 6px;
+  background: #3d2c10; border: 1.5px solid #f2c879; color: #ffe9bd;
+}
+#panel .encounter.calm { background: #16283f; border-color: #35507a; color: #9fb4cc; }
+#panel .log { margin-top: 10px; color: #b9cbe0; font-size: 14.5px; }
+#panel .log div { margin: 3px 0; }
+#overlay .outcome {
+  position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+  width: 620px; padding: 22px 30px; text-align: center; border-radius: 10px;
+  background: rgba(10, 18, 30, 0.94); border: 2.5px solid #f2c879;
+}
+#overlay .outcome h2 { margin: 0 0 10px; letter-spacing: 3px; color: #f2c879; }
+#overlay .outcome.dead { border-color: #ff6b6b; }
+#overlay .outcome.dead h2 { color: #ff6b6b; }
+footer .controls { font-size: 14.5px; color: #d7e3f2; }
+footer .credits { font-size: 13.5px; color: #7d93ad; font-style: italic; }

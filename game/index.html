@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>When the Mountain Calls — an ASCII roguelike</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>WHEN THE MOUNTAIN CALLS</h1>
+  <p class="tag">A seeded ASCII roguelike: nine regions, one quest, gear that gates the pass,
+  and a storm that changes the way home. Death ends the run.</p>
+</header>
+<main>
+  <section class="mapwrap">
+    <pre id="map" aria-label="The mountain pass, drawn in ASCII"></pre>
+    <div id="overlay"></div>
+    <p class="legend">
+      <b>@</b> you · <b>w</b> wolf · <b>r</b> ram · <b>W</b> wraith · <b>B</b> beast ·
+      <b>#</b> rock · <b>T</b> pine · <b>~</b> ice (slides) · <b>%</b> scree (bites) ·
+      <b>=</b> tarn · <b>*</b> storm drift · <b>x</b> cracked bridge ·
+      <b>&gt;</b> onward · <b>&lt;</b> back · <b>H</b> home · letters are gear
+    </p>
+  </section>
+  <aside id="panel"></aside>
+</main>
+<footer>
+  <p class="controls">Move / strike: <b>arrows or WASD</b> (bump a foe) ·
+  <b>1</b> shove onto bad ground · <b>2</b> throw oil flask · <b>3</b> brace (+focus) ·
+  <b>4</b> eat herbs · <b>.</b> wait · <b>R</b> same seed · <b>N</b> new mountain</p>
+  <p class="credits">Original game, drawn entirely in ASCII by its own code — no borrowed art,
+  no libraries, no network. Every seed is a different mountain; the clue is always true.</p>
+</footer>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
