@@ -4,7 +4,7 @@
 
 import { W, H, QUESTS } from './world.js';
 import { FOES } from './combat.js';
-import { intentAnswers, stormLine, journalLine, forecastLine, chainLine, traitLine } from './tactics.js';
+import { intentAnswers, stormLine, journalLine, forecastLine, chainLine, traitLine, reactionLine } from './tactics.js';
 
 const TILE_CLASS = {
   '#': 'rock', '.': 'path', T: 'pine', '~': 'ice', '%': 'scree',
@@ -70,6 +70,7 @@ export function drawPanel(state) {
       `${esc(forecastLine(nearest.intent ? nearest.intent.kind : 'stalk'))}<br>` +
       `${esc(chainLine(p, nearest))}<br>` +
       `${esc(traitLine(nearest.kind))}${nearest.opening ? ' · <b>OPENING: strike +2 now</b>' : ''}<br>` +
+      `${esc(reactionLine(region.grid[nearest.y][nearest.x]))}<br>` +
       `Your move: bump = strike · [1] shove · [2] flask (${p.flasks}) · [3] brace · step away</div>`
     : '<div class="encounter calm">No foe near. The pass is quiet — for now.</div>';
   const storm = `<div class="storm">${esc(stormLine(state.turn, state.storm, state.objectiveDone))}</div>`;

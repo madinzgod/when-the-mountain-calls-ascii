@@ -157,9 +157,30 @@ export function traitMod(foe, kind, player) {
   return mod;
 }
 
+// --- v5: ground reactions ------------------------------------------
+// A flask is no longer flat damage: the ground under the foe reacts.
+// Melt ice, boil a tarn, steam a drift blind, shatter scree into
+// shrapnel that also bites the foe beside it. Luring a foe onto the
+// right tile before spending the flask is the decision.
+export const REACTIONS = {
+  '~': { name: 'MELT', dmg: 1, stun: 1, line: 'flask on ICE melts it: +1, stunned, tile becomes tarn' },
+  '=': { name: 'BOIL', dmg: 2, stun: 0, line: 'flask in TARN boils: +2 damage' },
+  '*': { name: 'STEAM', dmg: 0, stun: 1, line: 'flask in DRIFT steams blind: stunned, drift melts away' },
+  '%': { name: 'SHRAPNEL', dmg: 1, stun: 0, line: 'flask on SCREE shatters: +1 and 1 to a foe beside it' },
+};
+
+export function reactionLine(foeTile) {
+  const r = REACTIONS[foeTile];
+  return r ? `Ground reaction: ${r.line}.` : 'Ground reaction: none here — lure it to ice/tarn/drift/scree, then flask.';
+}
+
+export function reactionFor(foeTile) {
+  return REACTIONS[foeTile] || { name: 'NONE', dmg: 0, stun: 0 };
+}
+
 export function chainLine(player, foe) {
   const chain = (player.chain || []).map((k) => ANSWER_NAMES[k]).join(' → ') || 'none yet';
   const bonus = momentumBonus(player);
   const learned = foe && foe.adapted ? ` Foe learned: ${ANSWER_NAMES[foe.adapted]} (-1 if repeated).` : '';
-  return `Momentum x${player.momentum || 0} (${chain})${bonus ? ` = +${bonus} damage` : ''}: vary the answer to build it, repeat and it adapts.${learned}`;
+  return `Momentum x${player.momentum || 0} (${chain})${bonus ? ` = +${bonus} dmg` : ''}: vary to build, repeat = adapts.${learned}`;
 }

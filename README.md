@@ -32,7 +32,10 @@ heavy turn that follows it, not only for this turn. Each foe kind
 bends the table again — a ram's stone hide shrugs off strikes and
 fears flasks, a wolf's pack nerve breaks under momentum, a wraith
 is bell-shy, the beast rages in phases — and a whiffed heavy or a
-stun opens an opening worth +2 on the next strike.
+stun opens an opening worth +2 on the next strike. Even the ground
+answers: a flask melts ice under a foe, boils a tarn, steams a
+drift blind, or shatters scree into shrapnel — lure first, burn
+second.
 
 ## Play it
 

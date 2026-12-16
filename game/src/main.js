@@ -6,7 +6,7 @@ import { buildWorld, raiseStorm, QUESTS, SOLID, W, H } from './world.js';
 import { FOES, chooseIntent, strikeDamage, shoveResult, incomingDamage } from './combat.js';
 import { drawMap, drawPanel, drawOutcome } from './render.js';
 import { stream } from './rng.js';
-import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer, traitMod } from './tactics.js';
+import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer, traitMod, reactionFor } from './tactics.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed')) || 20261211;
@@ -251,8 +251,18 @@ function throwFlask() {
   if (!foe) { say('Nothing to burn.'); draw(); return; }
   p.flasks--;
   const rec = recordAnswer(p, foe, 'flask');
-  const flaskDmg = Math.max(1, 3 + (p.gear.has('rope') ? 1 : 0) + rec.mod + traitMod(foe, 'flask', p));
-  hurtFoe(foe, flaskDmg, `The flask bursts on ${FOES[foe.kind].name} — ${flaskDmg} damage, guard or no guard (momentum x${p.momentum}).${rec.note}`);
+  const ground = tileAt(foe.x, foe.y);
+  const react = reactionFor(ground);
+  const flaskDmg = Math.max(1, 3 + (p.gear.has('rope') ? 1 : 0) + rec.mod + traitMod(foe, 'flask', p) + react.dmg);
+  if (react.stun) { foe.stunned += react.stun; foe.opening = true; }
+  if (ground === '~') region().grid[foe.y][foe.x] = '=';
+  if (ground === '*') region().grid[foe.y][foe.x] = '.';
+  hurtFoe(foe, flaskDmg, `The flask bursts on ${FOES[foe.kind].name} — ${flaskDmg} damage${react.name !== 'NONE' ? `, ${react.name} reaction` : ''}, guard or no guard (momentum x${p.momentum}).${rec.note}`);
+  if (ground === '%') {
+    const beside = region().enemies.find((e) => e !== foe && e.hp > 0 &&
+      Math.max(Math.abs(e.x - foe.x), Math.abs(e.y - foe.y)) <= 1);
+    if (beside) hurtFoe(beside, 1, `Scree shrapnel bites ${FOES[beside.kind].name} for 1.`);
+  }
   endTurn();
 }
 
