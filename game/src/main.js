@@ -6,7 +6,7 @@ import { buildWorld, raiseStorm, QUESTS, SOLID, W, H } from './world.js';
 import { FOES, chooseIntent, strikeDamage, shoveResult, incomingDamage } from './combat.js';
 import { drawMap, drawPanel, drawOutcome } from './render.js';
 import { stream } from './rng.js';
-import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer, traitMod, reactionFor } from './tactics.js';
+import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer, traitMod, reactionFor, gainResolve } from './tactics.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed')) || 20261211;
@@ -29,7 +29,7 @@ function freshPlayer() {
   return {
     x: 2, y: start.westY, hp: 14, maxHp: 14,
     gear: new Set(), flasks: 0, herbs: 0, focus: false, bracing: false,
-    chain: [], momentum: 0,
+    chain: [], momentum: 0, resolve: 0, surge: false,
   };
 }
 state.player = freshPlayer();
@@ -105,11 +105,18 @@ function hurtPlayer(dmg, source) {
   }
 }
 
+function surgeMod(p) {
+  if (!p.surge) return 0;
+  p.surge = false;
+  return 3;
+}
+
 function hurtFoe(foe, dmg, text) {
   foe.hp -= dmg;
   say(text);
   if (foe.hp <= 0) {
     state.kills++;
+    say(gainResolve(state.player, 'kill'));
     say(`${FOES[foe.kind].name} is felled.`);
     if (foe.kind === 'beast') completeObjective('The beast crashes down the scree. The pass exhales.');
   }
@@ -168,8 +175,11 @@ function tryMove(dx, dy) {
   const foe = foeAt(nx, ny);
   if (foe) {
     const rec = recordAnswer(p, foe, 'strike');
-    const dmg = Math.max(1, strikeDamage(p) + stanceStrikeBonus(tileAt(p.x, p.y), p.gear) + rec.mod + traitMod(foe, 'strike', p));
+    const wasOpening = foe.opening;
+    const dmg = Math.max(1, strikeDamage(p) + stanceStrikeBonus(tileAt(p.x, p.y), p.gear) + rec.mod + traitMod(foe, 'strike', p) + surgeMod(p));
     foe.opening = false;
+    if (wasOpening) say(gainResolve(p, 'opening strike'));
+    if (p.momentum >= 3) say(gainResolve(p, 'momentum x3'));
     p.focus = false;
     if (foe.intent && foe.intent.kind === 'guard') {
       hurtFoe(foe, Math.ceil(dmg / 2), `You strike the guarding ${FOES[foe.kind].name} for ${Math.ceil(dmg / 2)} — halved.${rec.note}`);
@@ -237,7 +247,7 @@ function shove() {
   if (!SOLID.has(tileAt(bx, by)) && tileAt(bx, by) !== '=') { foe.x = bx; foe.y = by; }
   foe.stunned += result.stun;
   const rec = recordAnswer(p, foe, 'shove');
-  const shoveDmg = Math.max(1, result.damage + shoveBonus(tileAt(p.x, p.y), p.gear) + rec.mod + traitMod(foe, 'shove', p));
+  const shoveDmg = Math.max(1, result.damage + shoveBonus(tileAt(p.x, p.y), p.gear) + rec.mod + traitMod(foe, 'shove', p) + surgeMod(p));
   if (result.stun) foe.opening = true;
   hurtFoe(foe, shoveDmg, `You shove ${FOES[foe.kind].name} ${result.text} (${shoveDmg}, momentum x${p.momentum}).${rec.note}`);
   endTurn();
@@ -253,7 +263,8 @@ function throwFlask() {
   const rec = recordAnswer(p, foe, 'flask');
   const ground = tileAt(foe.x, foe.y);
   const react = reactionFor(ground);
-  const flaskDmg = Math.max(1, 3 + (p.gear.has('rope') ? 1 : 0) + rec.mod + traitMod(foe, 'flask', p) + react.dmg);
+  const flaskDmg = Math.max(1, 3 + (p.gear.has('rope') ? 1 : 0) + rec.mod + traitMod(foe, 'flask', p) + react.dmg + surgeMod(p));
+  if (react.name !== 'NONE') say(gainResolve(p, `${react.name} reaction`));
   if (react.stun) { foe.stunned += react.stun; foe.opening = true; }
   if (ground === '~') region().grid[foe.y][foe.x] = '=';
   if (ground === '*') region().grid[foe.y][foe.x] = '.';
@@ -299,6 +310,20 @@ document.addEventListener('keydown', (event) => {
       say('Bitter herbs. +5 HP.');
       endTurn();
     } else { say('No herbs, or no wound worth them.'); draw(); }
+  } else if (key === '5') {
+    const p = state.player;
+    if (p.resolve >= 2 && p.hp < p.maxHp) {
+      p.resolve -= 2; p.hp = Math.min(p.maxHp, p.hp + 3);
+      say(`Mountain breath: +3 HP (resolve ${p.resolve}/6 left).`);
+      endTurn();
+    } else { say('Breath needs 2 resolve and a wound.'); draw(); }
+  } else if (key === '6') {
+    const p = state.player;
+    if (p.resolve >= 2 && !p.surge) {
+      p.resolve -= 2; p.surge = true;
+      say(`Surge ready: +3 on your next answer (resolve ${p.resolve}/6 left).`);
+      draw();
+    } else { say('Surge needs 2 resolve.'); draw(); }
   } else if (key === '.' || key === ' ') { say('You wait, watching the foe decide.'); endTurn(); }
 });
 
@@ -325,7 +350,7 @@ function stage(shot) {
     say('Frozen Tarn: ice underfoot, a wolf winding up. Crampons bite; the choice is yours.');
   } else if (shot === 'encounter') {
     state.region = 5; give('crampons', 'lantern', 'bell'); p.flasks = 2; p.hp = 9;
-    p.chain = ['shove', 'flask']; p.momentum = 2;
+    p.chain = ['shove', 'flask']; p.momentum = 2; p.resolve = 3;
     standNear(16, region().westY);
     const ram = region().enemies.find((e) => e.kind === 'ram') || region().enemies[0];
     if (ram) {

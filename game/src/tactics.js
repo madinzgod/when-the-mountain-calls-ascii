@@ -178,6 +178,20 @@ export function reactionFor(foeTile) {
   return REACTIONS[foeTile] || { name: 'NONE', dmg: 0, stun: 0 };
 }
 
+// --- v6: resolve ----------------------------------------------------
+// Good answers bank resolve: reaching momentum x3, landing an
+// opening strike, triggering a ground reaction, or a kill. Spend
+// 2 on [5] mountain breath (+3 HP) or [6] surge (+3 on the next
+// answer) — healing now versus ending the fight now is the choice.
+export function gainResolve(player, why) {
+  player.resolve = Math.min(6, (player.resolve || 0) + 1);
+  return `+1 resolve (${why}, now ${player.resolve}/6)`;
+}
+
+export function resolveLine(player) {
+  return `Resolve ${player.resolve || 0}/6: [5] breath +3 HP (cost 2) · [6] surge +3 next answer (cost 2)${player.surge ? ' · SURGE READY' : ''}`;
+}
+
 export function chainLine(player, foe) {
   const chain = (player.chain || []).map((k) => ANSWER_NAMES[k]).join(' → ') || 'none yet';
   const bonus = momentumBonus(player);

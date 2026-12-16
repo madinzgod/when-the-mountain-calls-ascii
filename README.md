@@ -35,7 +35,10 @@ is bell-shy, the beast rages in phases — and a whiffed heavy or a
 stun opens an opening worth +2 on the next strike. Even the ground
 answers: a flask melts ice under a foe, boils a tarn, steams a
 drift blind, or shatters scree into shrapnel — lure first, burn
-second.
+second. Good answers bank resolve — momentum x3, an opening
+strike, a ground reaction, a kill — spent on mountain breath
+(+3 HP) or a surge (+3 on the next answer): heal now, or end it
+now.
 
 ## Play it
 
