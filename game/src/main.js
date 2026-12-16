@@ -6,7 +6,7 @@ import { buildWorld, raiseStorm, QUESTS, SOLID, W, H } from './world.js';
 import { FOES, chooseIntent, strikeDamage, shoveResult, incomingDamage } from './combat.js';
 import { drawMap, drawPanel, drawOutcome } from './render.js';
 import { stream } from './rng.js';
-import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer, traitMod, reactionFor, gainResolve } from './tactics.js';
+import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer, traitMod, reactionFor, gainResolve, isFlanked } from './tactics.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed')) || 20261211;
@@ -95,7 +95,8 @@ function pickup(item) {
 }
 
 function hurtPlayer(dmg, source) {
-  dmg = Math.max(1, dmg + stanceTakenDelta(tileAt(state.player.x, state.player.y), state.player.gear));
+  const flank = isFlanked(region().enemies, state.player) && !state.player.bracing ? 1 : 0;
+  dmg = Math.max(1, dmg + flank + stanceTakenDelta(tileAt(state.player.x, state.player.y), state.player.gear));
   state.player.hp -= dmg;
   say(`${source} hits you for ${dmg}.`);
   if (state.player.hp <= 0) {
@@ -357,7 +358,9 @@ function stage(shot) {
       ram.x = p.x + 1; ram.y = p.y; ram.hp = 3;
       ram.intent = { kind: 'guard', label: 'GUARDS — your strike is halved, shove or flask instead' };
     }
-    say('The ram guards on the ice. Strike is halved — shove it sliding, or spend a flask.');
+    const second = region().enemies.find((e) => e !== ram && e.hp > 0);
+    if (second) { second.x = p.x; second.y = p.y + 1; second.intent = { kind: 'stalk', label: 'stalks toward you' }; }
+    say('Flanked: ram guards, wraith closes. Shove breaks the ring, flask ignores guard.');
   } else if (shot === 'return') {
     give('crampons', 'lantern', 'bell', 'rope', 'pitons');
     if (state.world.quest === 'relic') { p.gear.add('relic'); state.gearNames.relic = 'Sun Relic'; }

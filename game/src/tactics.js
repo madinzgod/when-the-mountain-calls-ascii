@@ -192,6 +192,28 @@ export function resolveLine(player) {
   return `Resolve ${player.resolve || 0}/6: [5] breath +3 HP (cost 2) · [6] surge +3 next answer (cost 2)${player.surge ? ' · SURGE READY' : ''}`;
 }
 
+// --- v7: flanking and target priority -------------------------------
+// One foe is a duel; two adjacent foes are a ring. Flanked (2+
+// adjacent) every bite is +1 unless you brace, and the panel names
+// the second foe's intent plus who to finish first: an opening, the
+// lowest hp, or the one about to strike heavy. Breaking the ring
+// with a shove is a real answer, not just damage.
+export function flankLine(foes, player) {
+  const adjacent = foes.filter((e) => e.hp > 0 &&
+    Math.max(Math.abs(e.x - player.x), Math.abs(e.y - player.y)) <= 1);
+  if (adjacent.length < 2) return 'Ring: open — one foe at a time, keep it that way.';
+  const heavy = adjacent.find((e) => e.intent && (e.intent.kind === 'heavy' || e.intent.kind === 'windup'));
+  const open = adjacent.find((e) => e.opening);
+  const low = [...adjacent].sort((a, b) => a.hp - b.hp)[0];
+  const first = open || heavy || low;
+  return `FLANKED by ${adjacent.length}: bites +1 unless brace [3]; shove [1] breaks the ring. Finish first: ${first.kind} (hp ${first.hp}${first.opening ? ', OPENING' : ''}).`;
+}
+
+export function isFlanked(foes, player) {
+  return foes.filter((e) => e.hp > 0 &&
+    Math.max(Math.abs(e.x - player.x), Math.abs(e.y - player.y)) <= 1).length >= 2;
+}
+
 export function chainLine(player, foe) {
   const chain = (player.chain || []).map((k) => ANSWER_NAMES[k]).join(' → ') || 'none yet';
   const bonus = momentumBonus(player);

@@ -38,7 +38,9 @@ drift blind, or shatters scree into shrapnel — lure first, burn
 second. Good answers bank resolve — momentum x3, an opening
 strike, a ground reaction, a kill — spent on mountain breath
 (+3 HP) or a surge (+3 on the next answer): heal now, or end it
-now.
+now. Two adjacent foes flank you — every bite +1 unless you
+brace — and the panel names who to finish first and how a shove
+breaks the ring.
 
 ## Play it
 
