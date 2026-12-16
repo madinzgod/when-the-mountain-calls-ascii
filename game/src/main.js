@@ -6,7 +6,7 @@ import { buildWorld, raiseStorm, QUESTS, SOLID, W, H } from './world.js';
 import { FOES, chooseIntent, strikeDamage, shoveResult, incomingDamage } from './combat.js';
 import { drawMap, drawPanel, drawOutcome } from './render.js';
 import { stream } from './rng.js';
-import { stanceStrikeBonus, stanceTakenDelta, shoveBonus } from './tactics.js';
+import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer } from './tactics.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed')) || 20261211;
@@ -29,6 +29,7 @@ function freshPlayer() {
   return {
     x: 2, y: start.westY, hp: 14, maxHp: 14,
     gear: new Set(), flasks: 0, herbs: 0, focus: false, bracing: false,
+    chain: [], momentum: 0,
   };
 }
 state.player = freshPlayer();
@@ -166,12 +167,13 @@ function tryMove(dx, dy) {
   const nx = p.x + dx, ny = p.y + dy;
   const foe = foeAt(nx, ny);
   if (foe) {
-    const dmg = strikeDamage(p) + stanceStrikeBonus(tileAt(p.x, p.y), p.gear);
+    const rec = recordAnswer(p, foe, 'strike');
+    const dmg = Math.max(1, strikeDamage(p) + stanceStrikeBonus(tileAt(p.x, p.y), p.gear) + rec.mod);
     p.focus = false;
     if (foe.intent && foe.intent.kind === 'guard') {
-      hurtFoe(foe, Math.ceil(dmg / 2), `You strike the guarding ${FOES[foe.kind].name} for ${Math.ceil(dmg / 2)} — halved.`);
+      hurtFoe(foe, Math.ceil(dmg / 2), `You strike the guarding ${FOES[foe.kind].name} for ${Math.ceil(dmg / 2)} — halved.${rec.note}`);
     } else {
-      hurtFoe(foe, dmg, `You strike ${FOES[foe.kind].name} for ${dmg}.`);
+      hurtFoe(foe, dmg, `You strike ${FOES[foe.kind].name} for ${dmg} (momentum x${p.momentum}).${rec.note}`);
     }
     endTurn();
     return;
@@ -233,8 +235,9 @@ function shove() {
   const result = shoveResult(tileAt(bx, by));
   if (!SOLID.has(tileAt(bx, by)) && tileAt(bx, by) !== '=') { foe.x = bx; foe.y = by; }
   foe.stunned += result.stun;
-  const shoveDmg = Math.max(1, result.damage + shoveBonus(tileAt(p.x, p.y), p.gear));
-  hurtFoe(foe, shoveDmg, `You shove ${FOES[foe.kind].name} ${result.text} (${shoveDmg}).`);
+  const rec = recordAnswer(p, foe, 'shove');
+  const shoveDmg = Math.max(1, result.damage + shoveBonus(tileAt(p.x, p.y), p.gear) + rec.mod);
+  hurtFoe(foe, shoveDmg, `You shove ${FOES[foe.kind].name} ${result.text} (${shoveDmg}, momentum x${p.momentum}).${rec.note}`);
   endTurn();
 }
 
@@ -245,8 +248,9 @@ function throwFlask() {
     .sort((a, b) => (Math.abs(a.x - p.x) + Math.abs(a.y - p.y)) - (Math.abs(b.x - p.x) + Math.abs(b.y - p.y)))[0];
   if (!foe) { say('Nothing to burn.'); draw(); return; }
   p.flasks--;
-  const flaskDmg = 3 + (p.gear.has('rope') ? 1 : 0);
-  hurtFoe(foe, flaskDmg, `The flask bursts on ${FOES[foe.kind].name} — ${flaskDmg} damage, guard or no guard.`);
+  const rec = recordAnswer(p, foe, 'flask');
+  const flaskDmg = Math.max(1, 3 + (p.gear.has('rope') ? 1 : 0) + rec.mod);
+  hurtFoe(foe, flaskDmg, `The flask bursts on ${FOES[foe.kind].name} — ${flaskDmg} damage, guard or no guard (momentum x${p.momentum}).${rec.note}`);
   endTurn();
 }
 
@@ -272,7 +276,9 @@ document.addEventListener('keydown', (event) => {
   else if (key === '2') throwFlask();
   else if (key === '3') {
     state.player.bracing = true; state.player.focus = true;
-    say('You brace. Half damage this turn, +1 on your next strike.');
+    const near = region().enemies.find((e) => e.hp > 0);
+    recordAnswer(state.player, near, 'brace');
+    say(`You brace. Half damage this turn, +1 next strike, momentum x${state.player.momentum}.`);
     endTurn();
   } else if (key === '4') {
     if (state.player.herbs > 0 && state.player.hp < state.player.maxHp) {
@@ -307,6 +313,7 @@ function stage(shot) {
     say('Frozen Tarn: ice underfoot, a wolf winding up. Crampons bite; the choice is yours.');
   } else if (shot === 'encounter') {
     state.region = 5; give('crampons', 'lantern', 'bell'); p.flasks = 2; p.hp = 9;
+    p.chain = ['shove', 'flask']; p.momentum = 2;
     standNear(16, region().westY);
     const ram = region().enemies.find((e) => e.kind === 'ram') || region().enemies[0];
     if (ram) {

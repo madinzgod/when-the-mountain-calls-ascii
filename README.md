@@ -24,6 +24,12 @@ bell-light, sling flask, full kit). A printed storm clock counts calm,
 wind and storm turns, so gear detours are a timed decision, and the
 quest journal restates the one true clue beside regions cleared.
 
+Encounters are sequence puzzles too: varying your answer builds a
+momentum chain (x2 = +1 damage, x3 = +2), repeating one answer lets
+that foe learn it (-1, momentum lost), and the panel forecasts the
+intent after next — so a shove against a guard is chosen for the
+heavy turn that follows it, not only for this turn.
+
 ## Play it
 
 ```sh
@@ -39,7 +45,7 @@ Move/strike with arrows or WASD, `1` shove, `2` flask, `3` brace,
 - `game/src/rng.js` — seeded randomness, one stream per concern
 - `game/src/world.js` — nine regions, quest, gear plan, the storm
 - `game/src/combat.js` — telegraphed intents and your answers
-- `game/src/tactics.js` — stance terrain, gear synergy, storm clock, journal
+- `game/src/tactics.js` — stance, synergy, storm clock, momentum chain, foe memory, forecast
 - `game/src/render.js` — the ASCII map and the quest panel
 - `game/src/main.js` — turns, gates, outcomes, screenshot staging
 - `main.ts` — hands in `game/` + `screenshots/` + `dossier.json`

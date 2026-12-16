@@ -80,5 +80,60 @@ export function shoveBonus(playerTile, gear) {
 }
 
 export function journalLine(questTitle, clue, region, objectiveDone) {
-  return `Journal: ${questTitle} — clue (true): ${clue} Regions ${region + 1}/9${objectiveDone ? ' · objective DONE, return west to H' : ''}.`;
+  return `Journal: regions ${region + 1}/9 cleared · clue is true${objectiveDone ? ' · objective DONE — return west to H' : ' · objective ahead east'}.`;
+}
+
+// --- v3: momentum chain, foe memory, two-turn forecast -------------
+// An ordinary encounter is now a sequence puzzle, not one answer:
+// varying your answer builds momentum (+damage), repeating one lets
+// that foe adapt to it (-1), and the panel forecasts the intent
+// after next so a shove now can be chosen for the heavy turn after.
+
+export const ANSWER_NAMES = { strike: 'strike', shove: 'shove [1]', flask: 'flask [2]', brace: 'brace [3]' };
+
+export function momentumBonus(player) {
+  const m = player.momentum || 0;
+  return m >= 3 ? 2 : m >= 2 ? 1 : 0;
+}
+
+// Record one answer against one foe. Returns the damage modifier
+// for THIS answer: momentum bonus, minus adaptation if the foe has
+// already learned this exact answer from a repeat.
+export function recordAnswer(player, foe, kind) {
+  const chain = player.chain || (player.chain = []);
+  const last = chain[chain.length - 1];
+  let note = '';
+  if (last && last !== kind) {
+    player.momentum = Math.min(3, (player.momentum || 0) + 1);
+  } else if (last === kind) {
+    player.momentum = 0;
+    if (foe) { foe.adapted = kind; note = ` It has learned your ${ANSWER_NAMES[kind]} (-1).`; }
+  } else {
+    player.momentum = Math.max(1, player.momentum || 0);
+  }
+  chain.push(kind);
+  if (chain.length > 4) chain.shift();
+  const adapted = foe && foe.adapted === kind && last === kind ? 1 : 0;
+  return { mod: momentumBonus(player) - adapted, note };
+}
+
+const FORECAST = {
+  guard: ['HEAVY', 'shove/flask now also spends its heavy turn stunned or burning'],
+  windup: ['HEAVY', 'brace or step off now; next turn it is spent and open'],
+  heavy: ['STALK', 'survive this, then strike while it recovers its footing'],
+  lunge: ['GUARD', 'sidestep the lunge, then shove the guard it falls into'],
+  stalk: ['WINDUP or LUNGE', 'take stance ground now, before it commits'],
+  stunned: ['STALK', 'free hit now; plan stance for when it stands'],
+};
+
+export function forecastLine(intentKind) {
+  const f = FORECAST[intentKind] || FORECAST.stalk;
+  return `Forecast: after this, ${f[0]} — ${f[1]}.`;
+}
+
+export function chainLine(player, foe) {
+  const chain = (player.chain || []).map((k) => ANSWER_NAMES[k]).join(' → ') || 'none yet';
+  const bonus = momentumBonus(player);
+  const learned = foe && foe.adapted ? ` Foe learned: ${ANSWER_NAMES[foe.adapted]} (-1 if repeated).` : '';
+  return `Momentum x${player.momentum || 0} (${chain})${bonus ? ` = +${bonus} damage` : ''}: vary the answer to build it, repeat and it adapts.${learned}`;
 }
