@@ -6,7 +6,7 @@ import { buildWorld, raiseStorm, QUESTS, SOLID, W, H } from './world.js';
 import { FOES, chooseIntent, strikeDamage, shoveResult, incomingDamage } from './combat.js';
 import { drawMap, drawPanel, drawOutcome } from './render.js';
 import { stream } from './rng.js';
-import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer } from './tactics.js';
+import { stanceStrikeBonus, stanceTakenDelta, shoveBonus, recordAnswer, traitMod } from './tactics.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed')) || 20261211;
@@ -131,7 +131,7 @@ function enemyTurn() {
       }
       if (Math.max(Math.abs(p.x - foe.x), Math.abs(p.y - foe.y)) <= 1) {
         hurtPlayer(incomingDamage(foe, intent, p), FOES[foe.kind].name);
-      } else say(`${FOES[foe.kind].name} strikes at empty air. Your step away worked.`);
+      } else { foe.opening = true; say(`${FOES[foe.kind].name} strikes at empty air — OPENING: next strike +2.`); }
       continue;
     }
     // Stalk: one step toward you, around rock if it must.
@@ -168,7 +168,8 @@ function tryMove(dx, dy) {
   const foe = foeAt(nx, ny);
   if (foe) {
     const rec = recordAnswer(p, foe, 'strike');
-    const dmg = Math.max(1, strikeDamage(p) + stanceStrikeBonus(tileAt(p.x, p.y), p.gear) + rec.mod);
+    const dmg = Math.max(1, strikeDamage(p) + stanceStrikeBonus(tileAt(p.x, p.y), p.gear) + rec.mod + traitMod(foe, 'strike', p));
+    foe.opening = false;
     p.focus = false;
     if (foe.intent && foe.intent.kind === 'guard') {
       hurtFoe(foe, Math.ceil(dmg / 2), `You strike the guarding ${FOES[foe.kind].name} for ${Math.ceil(dmg / 2)} — halved.${rec.note}`);
@@ -236,7 +237,8 @@ function shove() {
   if (!SOLID.has(tileAt(bx, by)) && tileAt(bx, by) !== '=') { foe.x = bx; foe.y = by; }
   foe.stunned += result.stun;
   const rec = recordAnswer(p, foe, 'shove');
-  const shoveDmg = Math.max(1, result.damage + shoveBonus(tileAt(p.x, p.y), p.gear) + rec.mod);
+  const shoveDmg = Math.max(1, result.damage + shoveBonus(tileAt(p.x, p.y), p.gear) + rec.mod + traitMod(foe, 'shove', p));
+  if (result.stun) foe.opening = true;
   hurtFoe(foe, shoveDmg, `You shove ${FOES[foe.kind].name} ${result.text} (${shoveDmg}, momentum x${p.momentum}).${rec.note}`);
   endTurn();
 }
@@ -249,7 +251,7 @@ function throwFlask() {
   if (!foe) { say('Nothing to burn.'); draw(); return; }
   p.flasks--;
   const rec = recordAnswer(p, foe, 'flask');
-  const flaskDmg = Math.max(1, 3 + (p.gear.has('rope') ? 1 : 0) + rec.mod);
+  const flaskDmg = Math.max(1, 3 + (p.gear.has('rope') ? 1 : 0) + rec.mod + traitMod(foe, 'flask', p));
   hurtFoe(foe, flaskDmg, `The flask bursts on ${FOES[foe.kind].name} — ${flaskDmg} damage, guard or no guard (momentum x${p.momentum}).${rec.note}`);
   endTurn();
 }

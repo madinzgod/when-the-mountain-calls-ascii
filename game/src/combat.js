@@ -47,7 +47,10 @@ export function shoveResult(tileBeyond) {
 
 export function incomingDamage(foe, intent, player) {
   let dmg = FOES[foe.kind].bite + (intent.kind === 'heavy' ? 2 : 0);
+  if (foe.kind === 'wolf' && (player.momentum || 0) >= 2) dmg -= 1; // pack nerve
+  if (foe.kind === 'beast' && foe.hp <= FOES.beast.hp / 2) dmg += 1; // phase rage
   if (player.bracing) dmg = Math.ceil(dmg / 2);
-  if (foe.kind === 'wraith' && player.gear.has('bell')) dmg = Math.max(1, dmg - 1);
-  return dmg;
+  if (foe.kind === 'wraith' && player.gear.has('bell')) dmg -= 1;
+  if (foe.kind === 'wraith' && player.gear.has('bell') && player.gear.has('lantern')) dmg -= 1;
+  return Math.max(1, dmg);
 }

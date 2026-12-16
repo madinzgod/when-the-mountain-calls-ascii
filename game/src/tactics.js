@@ -68,7 +68,7 @@ export function stormLine(turn, storm, objectiveDone) {
   if (storm) return '⚠ STORM: drifts block shortcuts, bridge cracked (x), wolves return. Get home west.';
   if (turn >= 200) return `Wind rising — storm in ${260 - turn} turns even without the quest. Hurry.`;
   if (turn >= 120) return `Calm thinning: wind at turn 200 (${200 - turn} left), storm at 260. Gear detours cost time.`;
-  return `Calm for ${120 - turn} turns. Cross while it lasts${objectiveDone ? '' : '; finishing the quest wakes the storm'}.`;
+  return `Calm ${120 - turn} turns${objectiveDone ? '' : ' — quest wakes the storm'}.`;
 }
 
 // Shoving FROM good ground hits harder: scree footing, anchored
@@ -80,7 +80,7 @@ export function shoveBonus(playerTile, gear) {
 }
 
 export function journalLine(questTitle, clue, region, objectiveDone) {
-  return `Journal: regions ${region + 1}/9 cleared · clue is true${objectiveDone ? ' · objective DONE — return west to H' : ' · objective ahead east'}.`;
+  return `Journal: ${region + 1}/9 · clue true${objectiveDone ? ' · DONE, go west to H' : ' · objective east'}.`;
 }
 
 // --- v3: momentum chain, foe memory, two-turn forecast -------------
@@ -129,6 +129,32 @@ const FORECAST = {
 export function forecastLine(intentKind) {
   const f = FORECAST[intentKind] || FORECAST.stalk;
   return `Forecast: after this, ${f[0]} — ${f[1]}.`;
+}
+
+// --- v4: foe traits, weak points, openings ------------------------
+// Each foe kind now bends the answer table differently, so the best
+// answer depends on WHO is in front of you, not only its intent:
+// stone hide shrugs off strikes, pack nerve breaks under momentum,
+// a wraith fears bell-light, and the beast enrages in phases.
+export const TRAITS = {
+  wolf: { name: 'Pack nerve', weak: 'shove', line: 'Trait PACK NERVE: momentum x2+ cows it (bite -1); weak to shove [1] (+1)' },
+  ram: { name: 'Stone hide', weak: 'flask', line: 'Trait STONE HIDE: strike -1, shove/flask full; weak to flask [2] (+1)' },
+  wraith: { name: 'Bell-shy', weak: 'brace', line: 'Trait BELL-SHY: lantern+bell bite -1 more; weak to brace [3] then strike (+1)' },
+  beast: { name: 'Phase rage', weak: 'shove', line: 'Trait PHASE RAGE: under half hp bite +1, intent speeds; weak to shove [1] (+1)' },
+};
+
+export function traitLine(foeKind) {
+  return (TRAITS[foeKind] || TRAITS.wolf).line;
+}
+
+// Damage modifier from trait + opening for one answer kind.
+export function traitMod(foe, kind, player) {
+  if (!foe) return 0;
+  let mod = 0;
+  if (foe.kind === 'ram' && kind === 'strike') mod -= 1;
+  if ((TRAITS[foe.kind] || {}).weak === kind) mod += 1;
+  if (foe.opening && kind === 'strike') mod += 2;
+  return mod;
 }
 
 export function chainLine(player, foe) {

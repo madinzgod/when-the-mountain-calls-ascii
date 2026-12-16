@@ -28,7 +28,11 @@ Encounters are sequence puzzles too: varying your answer builds a
 momentum chain (x2 = +1 damage, x3 = +2), repeating one answer lets
 that foe learn it (-1, momentum lost), and the panel forecasts the
 intent after next — so a shove against a guard is chosen for the
-heavy turn that follows it, not only for this turn.
+heavy turn that follows it, not only for this turn. Each foe kind
+bends the table again — a ram's stone hide shrugs off strikes and
+fears flasks, a wolf's pack nerve breaks under momentum, a wraith
+is bell-shy, the beast rages in phases — and a whiffed heavy or a
+stun opens an opening worth +2 on the next strike.
 
 ## Play it
 
