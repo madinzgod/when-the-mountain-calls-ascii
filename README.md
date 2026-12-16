@@ -17,7 +17,12 @@ storm changes the pass for the walk home. Death ends the run.
 Every ordinary encounter is a choice: foes telegraph their next move
 (wind-up, guard, lunge), and you answer — strike, shove them onto scree or
 ice, throw an oil flask, brace for focus, or step away and let the heavy
-hit whiff.
+hit whiff. The panel names the two answers that beat the telegraphed
+intent, your stance (scree/ice/drift/shore change strike, shove and
+damage taken for real), and any gear synergy you carry (anchor line,
+bell-light, sling flask, full kit). A printed storm clock counts calm,
+wind and storm turns, so gear detours are a timed decision, and the
+quest journal restates the one true clue beside regions cleared.
 
 ## Play it
 
@@ -34,6 +39,7 @@ Move/strike with arrows or WASD, `1` shove, `2` flask, `3` brace,
 - `game/src/rng.js` — seeded randomness, one stream per concern
 - `game/src/world.js` — nine regions, quest, gear plan, the storm
 - `game/src/combat.js` — telegraphed intents and your answers
+- `game/src/tactics.js` — stance terrain, gear synergy, storm clock, journal
 - `game/src/render.js` — the ASCII map and the quest panel
 - `game/src/main.js` — turns, gates, outcomes, screenshot staging
 - `main.ts` — hands in `game/` + `screenshots/` + `dossier.json`

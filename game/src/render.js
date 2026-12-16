@@ -4,6 +4,7 @@
 
 import { W, H, QUESTS } from './world.js';
 import { FOES } from './combat.js';
+import { intentAnswers, stormLine, journalLine } from './tactics.js';
 
 const TILE_CLASS = {
   '#': 'rock', '.': 'path', T: 'pine', '~': 'ice', '%': 'scree',
@@ -57,18 +58,24 @@ export function drawPanel(state) {
   const nearest = region.enemies
     .filter((e) => e.hp > 0)
     .sort((a, b) => (Math.abs(a.x - p.x) + Math.abs(a.y - p.y)) - (Math.abs(b.x - p.x) + Math.abs(b.y - p.y)))[0];
+  const playerTile = region.grid[p.y][p.x];
+  const answers = nearest
+    ? intentAnswers(nearest.intent ? nearest.intent.kind : 'stalk', playerTile, p.gear, p.flasks)
+        .map((line) => esc(line)).join('<br>')
+    : '';
   const encounter = nearest
     ? `<div class="encounter"><b>ENCOUNTER — ${FOES[nearest.kind].name}</b> (hp ${nearest.hp})<br>` +
       `Next: <b>${esc(nearest.intent ? nearest.intent.label : 'stalks toward you')}</b><br>` +
+      `${answers}<br>` +
       `Your move: bump = strike · [1] shove · [2] flask (${p.flasks}) · [3] brace · step away</div>`
     : '<div class="encounter calm">No foe near. The pass is quiet — for now.</div>';
-  const storm = state.storm
-    ? '<div class="storm">⚠ THE PASS HAS CHANGED — storm drifts, a cracked bridge, fresh wolves. Get home.</div>'
-    : '';
+  const storm = `<div class="storm">${esc(stormLine(state.turn, state.storm, state.objectiveDone))}</div>`;
+  const journal = `<div class="quest">${esc(journalLine(quest.title, quest.clue, state.region, state.objectiveDone))}</div>`;
   return `
     <div class="seed">Seed <b>${state.world.seed}</b> · Region <b>${state.region + 1} / 9</b> — ${region.name}</div>
     <div class="quest">Quest: <b>${quest.title}</b><br><span class="clue">${quest.clue}</span></div>
     ${storm}
+    ${journal}
     <div class="hp">HP <span class="hearts">${hearts(p.hp, p.maxHp)}</span> ${p.hp}/${p.maxHp}` +
     `${p.focus ? ' · <b>focused +1</b>' : ''}${p.bracing ? ' · <b>bracing</b>' : ''}</div>
     <div class="gear">Gear: <b>${gearNames.length ? gearNames.join(' · ') : 'none yet — find some'}</b><br>` +

@@ -6,6 +6,7 @@ import { buildWorld, raiseStorm, QUESTS, SOLID, W, H } from './world.js';
 import { FOES, chooseIntent, strikeDamage, shoveResult, incomingDamage } from './combat.js';
 import { drawMap, drawPanel, drawOutcome } from './render.js';
 import { stream } from './rng.js';
+import { stanceStrikeBonus, stanceTakenDelta, shoveBonus } from './tactics.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed')) || 20261211;
@@ -93,6 +94,7 @@ function pickup(item) {
 }
 
 function hurtPlayer(dmg, source) {
+  dmg = Math.max(1, dmg + stanceTakenDelta(tileAt(state.player.x, state.player.y), state.player.gear));
   state.player.hp -= dmg;
   say(`${source} hits you for ${dmg}.`);
   if (state.player.hp <= 0) {
@@ -149,6 +151,11 @@ function enemyTurn() {
 
 function endTurn() {
   state.turn++;
+  if (state.turn >= 260 && !state.storm) {
+    state.storm = true;
+    raiseStorm(state.world);
+    say('Turn 260: the storm arrives on its own. The pass has changed.');
+  }
   enemyTurn();
   refreshIntents();
   draw();
@@ -159,7 +166,7 @@ function tryMove(dx, dy) {
   const nx = p.x + dx, ny = p.y + dy;
   const foe = foeAt(nx, ny);
   if (foe) {
-    const dmg = strikeDamage(p);
+    const dmg = strikeDamage(p) + stanceStrikeBonus(tileAt(p.x, p.y), p.gear);
     p.focus = false;
     if (foe.intent && foe.intent.kind === 'guard') {
       hurtFoe(foe, Math.ceil(dmg / 2), `You strike the guarding ${FOES[foe.kind].name} for ${Math.ceil(dmg / 2)} — halved.`);
@@ -226,7 +233,8 @@ function shove() {
   const result = shoveResult(tileAt(bx, by));
   if (!SOLID.has(tileAt(bx, by)) && tileAt(bx, by) !== '=') { foe.x = bx; foe.y = by; }
   foe.stunned += result.stun;
-  hurtFoe(foe, Math.max(1, result.damage), `You shove ${FOES[foe.kind].name} ${result.text} (${Math.max(1, result.damage)}).`);
+  const shoveDmg = Math.max(1, result.damage + shoveBonus(tileAt(p.x, p.y), p.gear));
+  hurtFoe(foe, shoveDmg, `You shove ${FOES[foe.kind].name} ${result.text} (${shoveDmg}).`);
   endTurn();
 }
 
@@ -237,7 +245,8 @@ function throwFlask() {
     .sort((a, b) => (Math.abs(a.x - p.x) + Math.abs(a.y - p.y)) - (Math.abs(b.x - p.x) + Math.abs(b.y - p.y)))[0];
   if (!foe) { say('Nothing to burn.'); draw(); return; }
   p.flasks--;
-  hurtFoe(foe, 3, `The flask bursts on ${FOES[foe.kind].name} — 3 damage, guard or no guard.`);
+  const flaskDmg = 3 + (p.gear.has('rope') ? 1 : 0);
+  hurtFoe(foe, flaskDmg, `The flask bursts on ${FOES[foe.kind].name} — ${flaskDmg} damage, guard or no guard.`);
   endTurn();
 }
 
